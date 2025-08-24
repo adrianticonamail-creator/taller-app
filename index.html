@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Taller EV</title>
+  <style>
+    /* ====== Estilos Generales ====== */
+    body {
+      font-family: Arial Black, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(180deg, black 60%, red 40%);
+      color: white;
+      text-align: center;
+    }
+    h1, h2, h3, h4 {
+      font-size: 1.5em;
+      margin: 15px 0;
+    }
+    .section {
+      padding: 20px;
+    }
+    .hide { display: none; }
+
+    /* ====== Botones ====== */
+    .btn {
+      display: inline-block;
+      margin: 10px;
+      padding: 12px 20px;
+      font-size: 1.2em;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .primary {
+      background: blue;
+      color: white;
+    }
+    .secondary {
+      background: white;
+      color: black;
+    }
+    .warn {
+      background: red;
+      color: white;
+    }
+
+    /* ====== Tabs ====== */
+    nav {
+      display: flex;
+      justify-content: center;
+      background: black;
+    }
+    .tab {
+      flex: 1;
+      padding: 15px;
+      font-size: 1.2em;
+      background: red;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: blue;
+    }
+
+    /* ====== Repuestos ====== */
+    #parts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 15px;
+    }
+    .part {
+      background: #222;
+      padding: 15px;
+      border-radius: 10px;
+      text-align: center;
+    }
+    .pill {
+      background: red;
+      color: white;
+      padding: 5px 10px;
+      border-radius: 20px;
+      display: inline-block;
+      margin: 5px 0;
+    }
+    .price {
+      font-size: 1.3em;
+      font-weight: bold;
+    }
+
+    /* ====== Carrito ====== */
+    #fab {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: blue;
+      color: white;
+      border-radius: 50%;
+      width: 60px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5em;
+      cursor: pointer;
+    }
+    #cartDrawer {
+      position: fixed;
+      top: 0;
+      right: -100%;
+      width: 80%;
+      max-width: 400px;
+      height: 100%;
+      background: #111;
+      color: white;
+      transition: right 0.3s;
+      z-index: 10;
+      padding: 20px;
+      overflow-y: auto;
+    }
+    #cartDrawer.active { right: 0; }
+
+    /* ====== Problemas Comunes ====== */
+    ul { list-style: none; padding: 0; }
+    li {
+      background: #333;
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>⚡ Taller de Autos Eléctricos ⚡</h1>
+    <nav>
+      <button class="tab active" data-tab="repuestos">Repuestos</button>
+      <button class="tab" data-tab="taller">Reparación en Taller</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Repuestos -->
+    <section id="repuestos" class="section">
+      <h2>Catálogo de Repuestos</h2>
+      <div id="parts"></div>
+    </section>
+
+    <!-- Taller -->
+    <section id="taller" class="section hide">
+      <h2>Reparación en Taller</h2>
+      <div id="repairMenu">
+        <button class="btn primary" id="btnProblemaComun">Problema Común</button>
+        <button class="btn primary" id="btnNoSe">No sé cuál es el problema</button>
+      </div>
+
+      <!-- Lista de problemas comunes -->
+      <div id="problemasComunes" class="hide">
+        <h3>Problemas Comunes</h3>
+        <ul id="listaProblemas"></ul>
+        <button class="btn secondary" id="backFromProblemas">⏪ Retroceder</button>
+      </div>
+
+      <!-- Zona 2 mensaje -->
+      <div id="noSeProblema" class="hide">
+        <h3>Dirígete a la Zona 2 del taller</h3>
+        <button class="btn secondary" id="backFromNoSe">⏪ Retroceder</button>
+      </div>
+
+      <!-- Ticket Problema -->
+      <div id="ticketProblema" class="hide"></div>
+    </section>
+  </main>
+
+  <!-- Carrito -->
+  <div id="fab">🛒<span id="cartBadge">0</span></div>
+  <div id="cartDrawer">
+    <h3>Carrito</h3>
+    <div id="cartList"></div>
+    <p>Subtotal: S/ <span id="cartSubtotal">0.00</span></p>
+    <p>IGV (18%): S/ <span id="cartIgv">0.00</span></p>
+    <p>Total: S/ <span id="cartTotal">0.00</span></p>
+    <a id="cartWhatsapp" class="btn primary" target="_blank">Enviar a WhatsApp</a>
+    <button id="cartPrint" class="btn secondary">Imprimir</button>
+  </div>
+
+  <script>
+    // ================= Variables =================
+    const tabs = document.querySelectorAll(".tab");
+    const sections = document.querySelectorAll(".section");
+    const cart = [];
+    const cartBadge = document.getElementById("cartBadge");
+    const cartDrawer = document.getElementById("cartDrawer");
+    const cartList = document.getElementById("cartList");
+    const cartSubtotal = document.getElementById("cartSubtotal");
+    const cartIgv = document.getElementById("cartIgv");
+    const cartTotal = document.getElementById("cartTotal");
+    const cartWhatsapp = document.getElementById("cartWhatsapp");
+    let resetTimer;
+
+    // ================= Tabs =================
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        tabs.forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        sections.forEach(s => s.classList.add("hide"));
+        document.getElementById(tab.dataset.tab).classList.remove("hide");
+        resetInicio();
+      });
+    });
+
+    // ================= Carrito =================
+    document.getElementById("fab").addEventListener("click", () => {
+      cartDrawer.classList.add("active");
+    });
+    function updateCart() {
+      cartList.innerHTML = "";
+      let subtotal = 0;
+      cart.forEach((item, i) => {
+        subtotal += item.price;
+        const div = document.createElement("div");
+        div.innerHTML = `<p>${item.name} - S/ ${item.price.toFixed(2)} <button onclick="removeCart(${i})">❌</button></p>`;
+        cartList.appendChild(div);
+      });
+      const igv = subtotal * 0.18;
+      const total = subtotal + igv;
+      cartSubtotal.textContent = subtotal.toFixed(2);
+      cartIgv.textContent = igv.toFixed(2);
+      cartTotal.textContent = total.toFixed(2);
+      cartBadge.textContent = cart.length;
+      cartWhatsapp.href = `https://wa.me/?text=Pedido: ${cart.map(i => i.name).join(", ")}. Total: S/${total.toFixed(2)}. Dirígete a la Zona 4 del taller.`;
+    }
+    function removeCart(i) {
+      cart.splice(i, 1);
+      updateCart();
+    }
+    document.getElementById("cartPrint").addEventListener("click", () => { window.print(); });
+
+    // ================= Datos de Repuestos =================
+    const parts = [
+      { name: "Batería EV 60kWh", price: 12000, category: "Baterías" },
+      { name: "Cable de Carga Rápida", price: 800, category: "Cables" },
+      { name: "Motor Eléctrico 150kW", price: 20000, category: "Motores" },
+      { name: "Controlador Electrónico", price: 5000, category: "Electrónica" },
+      { name: "Kit de Frenos Regenerativos", price: 3000, category: "Ruedas" }
+    ];
+    function renderParts(list) {
+      const partsDiv = document.getElementById("parts");
+      partsDiv.innerHTML = "";
+      list.forEach(p => {
+        const div = document.createElement("div");
+        div.className = "part";
+        div.innerHTML = `<h4>${p.name}</h4><span class="pill">${p.category}</span><p class="price">S/ ${p.price.toFixed(2)}</p><button class="btn primary">Agregar</button>`;
+        div.querySelector("button").addEventListener("click", () => {
+          cart.push(p);
+          updateCart();
+          alert(`Has agregado "${p.name}". Dirígete a la Zona 4 del taller.`);
+        });
+        partsDiv.appendChild(div);
+      });
+    }
+    renderParts(parts);
+
+    // ================= Taller =================
+    const btnProblemaComun = document.getElementById("btnProblemaComun");
+    const btnNoSe = document.getElementById("btnNoSe");
+    const problemasComunesDiv = document.getElementById("problemasComunes");
+    const noSeProblemaDiv = document.getElementById("noSeProblema");
+    const listaProblemas = document.getElementById("listaProblemas");
+    const ticketProblema = document.getElementById("ticketProblema");
+
+    const problemas = [
+      { titulo: "Fallo en la batería", causa: "Sobrecalentamiento o desgaste.", variantes: "Pérdida de autonomía, carga lenta." },
+      { titulo: "Problemas con el cargador", causa: "Daño en el puerto o cable.", variantes: "No carga, desconexión intermitente." },
+      { titulo: "Motor con ruidos", causa: "Desgaste en rodamientos.", variantes: "Vibración, pérdida de potencia." },
+      { titulo: "Frenado regenerativo débil", causa: "Problema en el controlador.", variantes: "No recupera energía, freno duro." },
+      { titulo: "Error en sistema electrónico", causa: "Sensor defectuoso.", variantes: "Luces de advertencia, fallo en arranque." }
+    ];
+
+    btnProblemaComun.addEventListener("click", () => {
+      document.getElementById("repairMenu").classList.add("hide");
+      problemasComunesDiv.classList.remove("hide");
+      listaProblemas.innerHTML = "";
+      problemas.forEach(p => {
+        const li = document.createElement("li");
+        li.innerHTML = `<b>${p.titulo}</b><br><i>Causa:</i> ${p.causa}<br><i>Variantes:</i> ${p.variantes}`;
+        li.addEventListener("click", () => {
+          ticketProblema.innerHTML = `<p><b>Problema seleccionado:</b> ${p.titulo}</p><p><i>Causa:</i> ${p.causa}</p><p><i>Variantes:</i> ${p.variantes}</p><p>Imprimiendo ticket...</p>`;
+          ticketProblema.classList.remove("hide");
+          setTimeout(() => resetInicio(), 15000);
+        });
+        listaProblemas.appendChild(li);
+      });
+    });
+
+    btnNoSe.addEventListener("click", () => {
+      document.getElementById("repairMenu").classList.add("hide");
+      noSeProblemaDiv.classList.remove("hide");
+      setTimeout(() => resetInicio(), 15000);
+    });
+
+    document.getElementById("backFromProblemas").addEventListener("click", () => {
+      problemasComunesDiv.classList.add("hide");
+      document.getElementById("repairMenu").classList.remove("hide");
+    });
+    document.getElementById("backFromNoSe").addEventListener("click", () => {
+      noSeProblemaDiv.classList.add("hide");
+      document.getElementById("repairMenu").classList.remove("hide");
+    });
+
+    // ================= Reset Inicio =================
+    function resetInicio() {
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => {
+        document.getElementById("repairMenu").classList.remove("hide");
+        problemasComunesDiv.classList.add("hide");
+        noSeProblemaDiv.classList.add("hide");
+        ticketProblema.classList.add("hide");
+        tabs.forEach(t => t.classList.remove("active"));
+        sections.forEach(s => s.classList.add("hide"));
+        document.querySelector('[data-tab="repuestos"]').classList.add("active");
+        document.getElementById("repuestos").classList.remove("hide");
+      }, 15000);
+    }
+  </script>
+</body>
+</html>
